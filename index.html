@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>10년 내 심혈관 질환 위험도 예측 시뮬레이터</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <p class="eyebrow">Framingham Heart Study 기반 분류 모델</p>
+      <h1>흡연 여부와 생체 지표를 활용한 10년 내 심혈관 질환 위험도 예측</h1>
+      <p class="header-info">
+        <strong>심혈관 질환</strong>은 심장과 혈관에 생기는 질환을 말하며, <strong>혈압, 콜레스테롤, 혈당, 흡연 습관</strong> 같은 생체 지표와 생활 습관이 위험도와 관련될 수 있습니다.
+      </p>
+    </div>
+    <div class="model-status" id="modelStatus">모델 학습 준비 중</div>
+  </header>
+
+  <main>
+    <section class="workspace" aria-label="예측 시뮬레이터">
+      <form class="input-panel" id="riskForm">
+        <div class="panel-title">
+          <h2>사용자 정보 입력</h2>
+          <p><strong>키와 몸무게로 BMI를 자동 계산</strong>하고, 모르는 건강검진 값은 <strong>데이터 중앙값</strong>으로 대체합니다.</p>
+        </div>
+
+        <div class="field-grid">
+          <label>
+            <span>성별</span>
+            <select id="male">
+              <option value="0">여성</option>
+              <option value="1">남성</option>
+            </select>
+          </label>
+          <label>
+            <span>나이</span>
+            <input id="age" type="number" min="1" max="100" value="45">
+          </label>
+          <label>
+            <span>키(cm)</span>
+            <input id="height" type="number" min="120" max="220" value="170">
+          </label>
+          <label>
+            <span>몸무게(kg)</span>
+            <input id="weight" type="number" min="30" max="180" value="65">
+          </label>
+        </div>
+
+        <div class="bmi-line">
+          <span>BMI 자동 계산</span>
+          <div class="bmi-result">
+            <strong id="bmiPreview">22.5</strong>
+            <em id="bmiCategory">정상</em>
+          </div>
+        </div>
+
+        <fieldset>
+          <legend>흡연 정보</legend>
+          <div class="field-grid">
+            <label>
+              <span>흡연 여부</span>
+              <select id="currentSmoker">
+                <option value="0">비흡연</option>
+                <option value="1">흡연</option>
+              </select>
+            </label>
+            <label>
+              <span>하루 흡연량</span>
+              <input id="cigsPerDay" type="number" min="0" max="80" value="0">
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>건강검진 정보</legend>
+          <div class="field-grid">
+            <label class="with-unknown">
+              <span>총 콜레스테롤</span>
+              <input id="totChol" type="number" min="80" max="500" value="220">
+              <span class="check-row"><input id="totCholUnknown" type="checkbox" checked> 모름</span>
+            </label>
+            <label class="with-unknown">
+              <span>혈당</span>
+              <input id="glucose" type="number" min="40" max="350" value="85">
+              <span class="check-row"><input id="glucoseUnknown" type="checkbox" checked> 모름</span>
+            </label>
+            <label class="with-unknown">
+              <span>수축기 혈압</span>
+              <input id="sysBP" type="number" min="70" max="260" value="120">
+              <span class="check-row"><input id="sysBPUnknown" type="checkbox" checked> 모름</span>
+            </label>
+            <label class="with-unknown">
+              <span>이완기 혈압</span>
+              <input id="diaBP" type="number" min="40" max="160" value="80">
+              <span class="check-row"><input id="diaBPUnknown" type="checkbox" checked> 모름</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>질환 관련 정보</legend>
+          <div class="toggle-grid">
+            <label><input id="BPMeds" type="checkbox"> 혈압약 복용</label>
+            <label><input id="prevalentHyp" type="checkbox"> 고혈압 진단</label>
+            <label><input id="diabetes" type="checkbox"> 당뇨 진단</label>
+            <label><input id="prevalentStroke" type="checkbox"> 과거 뇌졸중</label>
+          </div>
+        </fieldset>
+
+        <button type="submit">위험도 예측하기</button>
+      </form>
+
+      <section class="result-panel" aria-label="예측 결과">
+        <div class="risk-badge" id="riskBadge">대기</div>
+        <p class="result-label" id="resultLabel">예측 확률</p>
+        <div class="probability" id="probability">--%</div>
+        <p class="interpretation" id="interpretation">입력값을 확인한 뒤 예측 버튼을 눌러 주세요.</p>
+
+        <div class="comparison">
+          <h2>흡연 여부 비교 시뮬레이션</h2>
+          <div class="compare-grid">
+            <div>
+              <span>비흡연 조건</span>
+              <strong id="nonSmokerProb">--%</strong>
+            </div>
+            <div>
+              <span>흡연 조건</span>
+              <strong id="smokerProb">--%</strong>
+            </div>
+            <div>
+              <span>확률 차이</span>
+              <strong id="riskGap">--%</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="used-values" id="usedValues">
+          대체 사용된 값이 있으면 여기에 표시됩니다.
+        </div>
+      </section>
+    </section>
+
+    <section class="analytics">
+      <div class="section-title">
+        <h2>데이터 분석 및 시각화</h2>
+        <p><strong>흡연 여부별 질환 비율</strong>, <strong>상관관계 히트맵</strong>, <strong>모델 성능</strong>을 확인할 수 있습니다.</p>
+      </div>
+      <div class="analytics-grid">
+        <article>
+          <h3>흡연 여부별 질환 비율</h3>
+          <canvas id="smokingChart" width="520" height="300"></canvas>
+        </article>
+        <article>
+          <h3>주요 변수 상관관계 히트맵</h3>
+          <canvas id="heatmapChart" width="620" height="420"></canvas>
+        </article>
+        <article class="metrics-card">
+          <h3>모델 성능</h3>
+          <dl class="metrics" id="metrics"></dl>
+        </article>
+      </div>
+    </section>
+
+    <section class="info">
+      <article>
+        <h2>사용한 데이터</h2>
+        <p><strong>Framingham Heart Study 데이터셋</strong>의 나이, 성별, 흡연 여부, 혈압, 총 콜레스테롤, BMI, 혈당, 당뇨 여부 등을 사용해 <strong>10년 내 관상동맥질환 발생 여부</strong>를 분류했습니다.</p>
+        <div class="explain-block">
+          <h3>심혈관질환이란?</h3>
+          <p>
+            <strong>심혈관질환</strong>은 심장과 혈관에 생기는 질환을 넓게 부르는 말입니다. 여기서 <strong>혈관</strong>은 피가 지나가는 통로이고, 심장은 그 피를 온몸으로 보내는 펌프 역할을 합니다. 혈관이 좁아지거나 막히면 산소와 영양분이 몸의 필요한 곳에 잘 전달되지 못해 문제가 생길 수 있습니다.
+          </p>
+          <p>
+            예를 들어 <strong>고혈압</strong>은 혈관 안의 압력이 높은 상태를 말하고, <strong>콜레스테롤</strong>은 우리 몸에 필요한 지방 성분이지만 너무 많으면 혈관 벽에 쌓여 혈관을 좁게 만들 수 있습니다. <strong>혈당</strong>은 피 속의 포도당 농도인데, 너무 높게 유지되면 혈관 건강에 부담을 줄 수 있습니다.
+          </p>
+        </div>
+        <div class="explain-block">
+          <h3>관상동맥질환이란?</h3>
+          <p>
+            <strong>관상동맥질환</strong>은 심장에 피를 공급하는 혈관인 <strong>관상동맥</strong>에 문제가 생기는 질환입니다. 관상동맥은 심장 근육이 움직일 수 있도록 산소가 든 피를 보내는 길입니다. 이 길이 좁아지거나 막히면 심장이 충분한 산소를 받지 못할 수 있습니다.
+          </p>
+          <p>
+            이 데이터셋의 목표 변수인 <strong>TenYearCHD</strong>는 10년 안에 관상동맥질환 위험이 있는지를 나타냅니다. 여기서 CHD는 <strong>Coronary Heart Disease</strong>의 줄임말로, 우리말로는 관상동맥질환 또는 관상심장질환이라고 할 수 있습니다. 이 사이트는 이러한 질환을 확정적으로 진단하는 것이 아니라, 입력한 생체 지표를 바탕으로 <strong>위험 가능성을 예측</strong>합니다.
+          </p>
+        </div>
+      </article>
+      <article>
+        <h2>모델과 한계</h2>
+        <div class="explain-block first">
+          <h3>이 모델을 사용한 이유</h3>
+          <p>
+            이 프로젝트에서는 <strong>로지스틱 회귀</strong> 모델을 사용했습니다. 로지스틱 회귀는 결과를 <strong>0 또는 1</strong>처럼 두 가지 범주로 나누는 분류 문제에 적합합니다. 이 데이터셋의 목표는 10년 내 심혈관 질환 위험 여부를 예측하는 것이므로, 질환 위험이 낮은 경우와 높은 경우를 구분하는 데 사용할 수 있습니다.
+          </p>
+          <p>
+            이 모델의 장점은 결과를 단순히 “위험 있음/없음”으로만 보여주는 것이 아니라, <strong>위험 확률</strong>로 나타낼 수 있다는 점입니다. 그래서 사용자는 자신의 입력값을 기준으로 예측 확률을 확인하고, 같은 조건에서 흡연 여부를 바꾸었을 때 확률이 어떻게 달라지는지도 비교할 수 있습니다.
+          </p>
+        </div>
+        <div class="explain-block">
+          <h3>모델의 쓰임새</h3>
+          <p>
+            이 모델은 실제 진단을 대신하기 위한 것이 아니라, <strong>생체 지표와 생활 습관이 질병 위험도와 어떻게 관련될 수 있는지 이해</strong>하기 위한 도구입니다. 예를 들어 혈압, 콜레스테롤, 혈당, BMI, 흡연 여부 같은 요소를 입력하면 데이터에 기반한 위험도 변화를 확인할 수 있습니다.
+          </p>
+          <p>
+            특히 생명공학과 보건 분야에서는 많은 사람의 건강 데이터를 분석해 질병 위험을 미리 예측하고, 예방의 중요성을 파악하는 연구가 중요합니다. 따라서 이 모델은 <strong>건강검진 데이터 기반 예방 관리</strong>나 <strong>질병 위험 요인 분석</strong>이 어떻게 이루어질 수 있는지 보여주는 예시로 활용할 수 있습니다.
+          </p>
+        </div>
+        <p>
+          이 웹사이트는 <strong>로지스틱 회귀 분류 모델</strong>을 이용해 10년 내 심혈관 질환 위험 확률을 계산합니다. 결과는 사용자가 입력한 나이, 흡연 여부, 혈압, 콜레스테롤, BMI, 혈당 등의 값과 데이터셋의 패턴을 바탕으로 한 예측이며, <strong>실제 의학적 진단이나 질병 발생을 확정하는 결과는 아닙니다.</strong>
+        </p>
+        <p>
+          사용자가 혈압, 콜레스테롤, 혈당을 모르는 경우에는 <strong>데이터셋의 중앙값으로 대체</strong>하여 예측합니다. 이 방법은 입력값이 비어 있어도 모델을 실행할 수 있게 하지만, 개인의 실제 건강검진 수치를 반영하지 못하기 때문에 예측 확률이 실제 위험도와 다를 수 있습니다.
+        </p>
+        <p>
+          또한 Framingham Heart Study 데이터셋은 <strong>특정 지역과 집단</strong>을 바탕으로 수집된 자료이므로 모든 사람에게 똑같이 적용된다고 보기 어렵습니다. 유전적 요인, 식습관, 운동량, 가족력, 스트레스, 복용 중인 약 등 <strong>데이터에 포함되지 않은 요인</strong>도 심혈관 질환 위험에 영향을 줄 수 있습니다.
+        </p>
+        <p>
+          따라서 이 모델은 흡연 여부와 생체 지표에 따른 위험도 차이를 이해하기 위한 <strong>데이터 기반 시뮬레이션</strong>으로 활용해야 합니다. 특히 <strong>20세 미만 사용자</strong>의 경우 데이터셋에 비슷한 사례가 충분하지 않을 수 있어 예측 결과를 더욱 조심해서 해석해야 합니다.
+        </p>
+      </article>
+    </section>
+  </main>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
